@@ -18,5 +18,6 @@
  */
 
 pub mod brave;
+pub mod notepad;
 pub mod onenote_for_windows_10;
 pub mod vscode_win;

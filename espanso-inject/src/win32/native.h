@@ -22,8 +22,13 @@
 
 #include <stdint.h>
 
-// Inject a complete string using the KEYEVENTF_UNICODE flag
+// Inject a complete string using the KEYEVENTF_UNICODE flag.
+// Characters are sent one at a time so WinUI/UWP hosts (Store Notepad)
+// do not repeat the last code unit for the whole string.
 extern "C" void inject_string(wchar_t *string);
+
+// Same as inject_string, with a delay in milliseconds between down/up events.
+extern "C" void inject_string_with_delay(wchar_t *string, int32_t delay);
 
 // Send a sequence of vkey presses and releases
 extern "C" void inject_separate_vkeys(int32_t *vkey_array, int32_t vkey_count);

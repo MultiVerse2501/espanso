@@ -31,6 +31,7 @@ use crate::{keys, InjectionOptions, Injector};
 #[link(name = "espansoinject", kind = "static")]
 extern "C" {
     pub fn inject_string(string: *const u16);
+    pub fn inject_string_with_delay(string: *const u16, delay: i32);
     pub fn inject_separate_vkeys(vkey_array: *const i32, vkey_count: i32);
     pub fn inject_vkeys_combination(vkey_array: *const i32, vkey_count: i32);
     pub fn inject_separate_vkeys_with_delay(vkey_array: *const i32, vkey_count: i32, delay: i32);
@@ -60,10 +61,14 @@ impl Win32Injector {
 }
 
 impl Injector for Win32Injector {
-    fn send_string(&self, string: &str, _: InjectionOptions) -> Result<()> {
+    fn send_string(&self, string: &str, options: InjectionOptions) -> Result<()> {
         let wide_string = widestring::WideCString::from_str(string)?;
         unsafe {
-            inject_string(wide_string.as_ptr());
+            if options.delay == 0 {
+                inject_string(wide_string.as_ptr());
+            } else {
+                inject_string_with_delay(wide_string.as_ptr(), options.delay);
+            }
         }
         Ok(())
     }

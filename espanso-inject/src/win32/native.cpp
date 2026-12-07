@@ -39,22 +39,37 @@
 #include <windows.h>
 #include <winuser.h>
 
-void inject_string(wchar_t *string) {
-    std::wstring msg(string);
+// WinUI / Store apps (Windows 11 Notepad) only keep the last UNICODE code unit
+// when many KEYEVENTF_UNICODE events are batched in a single SendInput call.
+// Sending each code unit as its own down/up pair avoids that, so "👍 ARM64"
+// does not become "44444444" and "Hi there!" does not become "Hi !!!!!!".
+static void send_unicode_code_unit(wchar_t ch, int32_t delay) {
+    INPUT input = {0};
+    input.type = INPUT_KEYBOARD;
+    input.ki.wVk = 0;
+    input.ki.wScan = ch;
+    input.ki.dwFlags = KEYEVENTF_UNICODE;
+    SendInput(1, &input, sizeof(INPUT));
 
-    std::vector<INPUT> vec;
-    for (auto ch : msg) {
-        INPUT input = {0};
-        input.type = INPUT_KEYBOARD;
-        input.ki.dwFlags = KEYEVENTF_UNICODE;
-        input.ki.wScan = ch;
-        vec.push_back(input);
-
-        input.ki.dwFlags |= KEYEVENTF_KEYUP;
-        vec.push_back(input);
+    if (delay > 0) {
+        Sleep(delay);
     }
 
-    SendInput(vec.size(), vec.data(), sizeof(INPUT));
+    input.ki.dwFlags = KEYEVENTF_UNICODE | KEYEVENTF_KEYUP;
+    SendInput(1, &input, sizeof(INPUT));
+
+    if (delay > 0) {
+        Sleep(delay);
+    }
+}
+
+void inject_string(wchar_t *string) { inject_string_with_delay(string, 0); }
+
+void inject_string_with_delay(wchar_t *string, int32_t delay) {
+    std::wstring msg(string);
+    for (auto ch : msg) {
+        send_unicode_code_unit(ch, delay);
+    }
 }
 
 void inject_separate_vkeys(int32_t *vkey_array, int32_t vkey_count) {
